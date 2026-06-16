@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Riddle Garden</title>
+
+<style>
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        margin: 0;
+        font-family: "Segoe UI", Arial, sans-serif;
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: linear-gradient(-45deg,
+            #ffe4ec,
+            #ffd6e7,
+            #f8d8ff,
+            #ffeef5);
+        background-size: 400% 400%;
+        animation: gradientMove 12s ease infinite;
+        overflow: hidden;
+    }
+
+    @keyframes gradientMove {
+        0% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+    }
+
+    .bubble {
+        position: fixed;
+        border-radius: 50%;
+        background: rgba(255,255,255,0.3);
+        animation: floatUp linear infinite;
+    }
+
+    @keyframes floatUp {
+        from {
+            transform: translateY(100vh);
+            opacity: 0;
+        }
+        20% {
+            opacity: 1;
+        }
+        to {
+            transform: translateY(-120px);
+            opacity: 0;
+        }
+    }
+
+    .card {
+        width: min(90%, 650px);
+        background: rgba(255,255,255,0.7);
+        backdrop-filter: blur(12px);
+        border-radius: 24px;
+        padding: 35px;
+        text-align: center;
+        box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+        z-index: 10;
+    }
+
+    h1 {
+        color: #b03060;
+    }
+
+    #progress {
+        margin-bottom: 20px;
+        color: #7a4b5c;
+        font-weight: bold;
+    }
+
+    #question {
+        font-size: 1.3rem;
+        margin: 25px 0;
+        color: #5c3650;
+        min-height: 80px;
+    }
+
+    input {
+        width: 100%;
+        padding: 14px;
+        border-radius: 12px;
+        border: 2px solid #f2bfd4;
+        font-size: 16px;
+        outline: none;
+    }
+
+    button {
+        margin-top: 18px;
+        padding: 12px 26px;
+        border: none;
+        border-radius: 12px;
+        cursor: pointer;
+        background: #e96aa3;
+        color: white;
+        font-size: 16px;
+        transition: .25s;
+    }
+
+    button:hover {
+        transform: scale(1.05);
+    }
+
+    #message {
+        margin-top: 18px;
+        font-weight: bold;
+        min-height: 24px;
+    }
+
+    #finish {
+        display: none;
+    }
+
+    .confetti {
+        position: fixed;
+        width: 8px;
+        height: 8px;
+        top: -10px;
+        animation: fall linear forwards;
+    }
+
+    @keyframes fall {
+        to {
+            transform: translateY(110vh) rotate(720deg);
+        }
+    }
+</style>
+</head>
+
+<body>
+
+<div id="background"></div>
+
+<div class="card">
+
+    <div id="game">
+
+        <h1>🌸 Riddle Garden 🌸</h1>
+
+        <div id="progress"></div>
+
+        <div id="question"></div>
+
+        <input
+            id="answer"
+            placeholder="Type your answer here..."
+            autocomplete="off"
+        >
+
+        <button onclick="checkAnswer()">
+            Submit
+        </button>
+
+        <div id="message"></div>
+
+    </div>
+
+    <div id="finish">
+
+        <h1>🎉 You Did It!</h1>
+
+        <h2>All 10 riddles solved!</h2>
+
+        <p>
+            Every puzzle was completed with patience,
+            observation, and clever thinking.
+        </p>
+
+        <p>
+            <strong>
+                You have an amazing eye for detail and
+                impressive problem-solving skills.
+            </strong>
+        </p>
+
+        <p>
+            Thanks for playing! 🌷
+        </p>
+
+        <button onclick="restartGame()">
+            Play Again
+        </button>
+
+    </div>
+
+</div>
+
+<script>
+
+const riddles = [
+{
+question: "I get bigger the more smiles you share, but I have no size. What am I?",
+answer: "happiness"
+},
+{
+question: "I can brighten a room without being a lamp or the sun. What am I?",
+answer: "smile"
+},
+{
+question: "I travel from one person to another without legs or wings. What am I?",
+answer: "laughter"
+},
+{
+question: "The more you give me away, the more I grow. What am I?",
+answer: "kindness"
+},
+{
+question: "I appear after rain, wear many colors, and never need paint. What am I?",
+answer: "rainbow"
+},
+{
+question: "I have pages but never tell lies. I can take you anywhere without moving. What am I?",
+answer: "book"
+},
+{
+question: "You can catch me but never throw me. What am I?",
+answer: "cold"
+},
+{
+question: "I follow you all day but disappear in the dark. What am I?",
+answer: "shadow"
+},
+{
+question: "I have hands but cannot clap. What am I?",
+answer: "clock"
+},
+{
+question: "I'm full of keys but open no doors. What am I?",
+answer: "piano"
+}
+];
+
+let current = 0;
+
+function loadRiddle(){
+
+    document.getElementById("progress").textContent =
+        `Riddle ${current + 1} of ${riddles.length}`;
+
+    document.getElementById("question").textContent =
+        riddles[current].question;
+
+    document.getElementById("answer").value = "";
+
+    document.getElementById("message").textContent = "";
+
+}
+
+function normalize(text){
+    return text
+        .toLowerCase()
+        .replace(/^a\s+/,"")
+        .replace(/^an\s+/,"")
+        .replace(/^the\s+/,"")
+        .trim();
+}
+
+function checkAnswer(){
+
+    const guess = normalize(
+        document.getElementById("answer").value
+    );
+
+    const correct = normalize(
+        riddles[current].answer
+    );
+
+    if(guess === correct){
+
+        current++;
+
+        if(current === riddles.length){
+
+            finishGame();
+            return;
+
+        }
+
+        document.getElementById("message").textContent =
+            "✅ Correct!";
+
+        setTimeout(loadRiddle,700);
+
+    }else{
+
+        document.getElementById("message").textContent =
+            "❌ Not quite. Try again!";
+
+    }
+
+}
+
+function finishGame(){
+
+    document.getElementById("game").style.display = "none";
+
+    document.getElementById("finish").style.display = "block";
+
+    confetti();
+
+}
+
+function restartGame(){
+
+    current = 0;
+
+    document.getElementById("finish").style.display = "none";
+
+    document.getElementById("game").style.display = "block";
+
+    loadRiddle();
+
+}
+
+function confetti(){
+
+    for(let i=0;i<180;i++){
+
+        const c=document.createElement("div");
+
+        c.className="confetti";
+
+        c.style.left=Math.random()*100+"vw";
+
+        c.style.background=
+            `hsl(${Math.random()*360},85%,70%)`;
+
+        c.style.animationDuration=
+            (2+Math.random()*3)+"s";
+
+        document.body.appendChild(c);
+
+        setTimeout(()=>c.remove(),5000);
+
+    }
+
+}
+
+const bg=document.getElementById("background");
+
+for(let i=0;i<45;i++){
+
+    const b=document.createElement("div");
+
+    b.className="bubble";
+
+    const size=5+Math.random()*18;
+
+    b.style.width=size+"px";
+    b.style.height=size+"px";
+    b.style.left=Math.random()*100+"vw";
+    b.style.animationDuration=(6+Math.random()*8)+"s";
+    b.style.animationDelay=Math.random()*6+"s";
+
+    bg.appendChild(b);
+
+}
+
+loadRiddle();
+
+</script>
+
+</body>
+</html>
